@@ -2,7 +2,7 @@
 Processador de comandos para o plugin SA-MP Discord Connector, com API compacta e moderna.
 
 - Autor das melhorias: RickZin021
-- Discord: rickzin021
+- Discord: https://discord.gg/bwVgPFMuTa
 - GitHub: https://github.com/VynixC
 
 ## Instalação
@@ -231,5 +231,5 @@ public OnPlayerCommandText(playerid, cmdtext[]) {
 
 ## Créditos
 - Melhorias e documentação: RickZin021
-- Discord: rickzin021
+- Discord: https://discord.gg/bwVgPFMuTa
 - GitHub: https://github.com/VynixC

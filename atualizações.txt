@@ -35,5 +35,5 @@ Compatibilidade:
 
 Créditos:
 - Melhorias e documentação: RickZin021
-- Discord: rickzin021
+- Discord: https://discord.gg/bwVgPFMuTa
 - GitHub: https://github.com/VynixC
