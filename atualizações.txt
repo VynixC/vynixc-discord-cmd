@@ -1,0 +1,39 @@
+Atualizações — vynixc-discord-cmd
+
+Resumo:
+- Nova include compacta: vynixc-discord-cmd.inc
+- Melhor leitura e organização do código
+- Aliases de comando integrados
+- Helpers curtos: Send, Usage, SendSimpleEmbed
+- Parsing de parâmetros com aspas e conversões para int/float/bool
+- Suporte a prefixo multi-caracter via macro
+- Callbacks para tentativa e resultado do comando
+- Suporte total a open.mp (const correctness)
+
+Detalhes:
+- Macro de comando: VCM:cmd(user, channel, params[])
+- Prefixo:
+  - VCM_PREFIX (caractere único, padrão '!')
+  - VCM_PREFIX_STR (string, ex.: "!!")
+- Parâmetros:
+  - ParamCount, GetParam, GetInt, Float:GetFloat, bool:GetBool
+- Aliases:
+  - VCM_RegisterAlias(alias, alvo), VCM_ClearAliases(), VCM_ResolveAlias(name, dest, size)
+- Helpers:
+  - Send(channel, msg), Usage(channel, msg)
+  - SendSimpleEmbed(channel, title, description, color)
+- ID da mensagem:
+  - VCM_GetCommandMessageId()
+- Callbacks:
+  - OnVynixcCommandAttempt(user, channel, cmdtext[])
+  - OnVynixcCommandPerformed(user, channel, cmdtext[], success)
+
+Compatibilidade:
+- Funciona com o plugin discord-connector
+- Embeds dependem do suporte do plugin
+- Pode usar prefixo antigo (um caractere) sem alterações
+
+Créditos:
+- Melhorias e documentação: RickZin021
+- Discord: rickzin021
+- GitHub: https://github.com/VynixC

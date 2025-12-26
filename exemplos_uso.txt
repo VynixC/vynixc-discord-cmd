@@ -1,0 +1,224 @@
+Exemplos rápidos — vynixc-discord-cmd
+
+1) Ping básico
+
+```pawn
+#include <a_samp>
+#include <discord-connector>
+#include <vynixc-discord-cmd>
+
+VCM:ping(user, channel, params[]) {
+    Send(channel, "pong");
+    return 1;
+}
+```
+
+2) Prefixo “!!” e alias
+
+```pawn
+#define VCM_PREFIX_STR "!!"
+#include <a_samp>
+#include <discord-connector>
+#include <vynixc-discord-cmd>
+
+public OnGameModeInit() {
+    VCM_RegisterAlias("p", "ping");
+    return 1;
+}
+```
+
+3) Parâmetros com aspas e tipos
+
+```pawn
+VCM:say(user, channel, params[]) {
+    if(ParamCount(params) == 0) {
+        Usage(channel, "SYNTAX: !say [\"mensagem\"]");
+        return 1;
+    }
+    new msg[128];
+    if(GetParam(params, 0, msg, sizeof(msg))) {
+        Send(channel, msg);
+    }
+    return 1;
+}
+
+VCM:set(user, channel, params[]) {
+    if(ParamCount(params) < 2) {
+        Usage(channel, "SYNTAX: !set [on/off] [num]");
+        return 1;
+    }
+    new bool:enabled = GetBool(params, 0);
+    new n = GetInt(params, 1);
+    new out[128];
+    format(out, sizeof out, "Estado: %s | N: %d", enabled ? "on" : "off", n);
+    Send(channel, out);
+    return 1;
+}
+```
+
+4) Embed simples
+
+```pawn
+VCM:info(user, channel, params[]) {
+    SendSimpleEmbed(channel, "Info", "Servidor online", 0x2ECC71);
+    return 1;
+}
+```
+
+5) Deletar a mensagem do comando
+
+```pawn
+VCM:delete(user, channel, params[]) {
+    new DCC_Message:message = VCM_GetCommandMessageId();
+    DCC_DeleteMessage(message);
+    Send(channel, "Comando removido.");
+    return 1;
+}
+```
+
+6) Embed Avançado e Menção
+
+```pawn
+VCM:ban(user, channel, params[]) {
+    // Verifica permissão (exemplo: Role ID de Admin)
+    new DCC_Guild:guild;
+    DCC_GetChannelGuild(channel, guild);
+    if(!VCM_HasRole(guild, user, "123456789012345678")) {
+        Send(channel, "Sem permissão!");
+        return 1;
+    }
+
+    if(ParamCount(params) < 2) {
+        Usage(channel, "!ban [@user] [motivo]");
+        return 1;
+    }
+
+    new DCC_User:target = VCM_GetParamUser(params, 0);
+    if(!target) {
+        Send(channel, "Usuário não encontrado.");
+        return 1;
+    }
+
+    new reason[64];
+    GetParam(params, 1, reason, sizeof(reason));
+
+    // Cria Embed
+    new DCC_Embed:embed = VCM_CreateEmbed("Banimento", "Um usuário foi banido.", 0xFF0000);
+    
+    new userName[32];
+    DCC_GetUserName(target, userName);
+    VCM_AddEmbedField(embed, "Usuário", userName, true);
+    VCM_AddEmbedField(embed, "Motivo", reason, true);
+    VCM_SetEmbedFooter(embed, "Sistema de Punição");
+    
+    VCM_SendEmbed(channel, embed);
+    return 1;
+}
+```
+
+7) Sistema Completo de Moderação e Integração
+```pawn
+// Exemplo de comando MUTE com tempo: !mute @user motivo 10m
+VCM:mute(user, channel, params[]) {
+    // 1. Permissão
+    new DCC_Guild:guild;
+    DCC_GetChannelGuild(channel, guild);
+    if(!VCM_HasRole(guild, user, "ID_CARGO_MOD")) return Send(channel, "Sem permissão!");
+
+    // 2. Validação
+    if(ParamCount(params) < 3) return Usage(channel, "!mute [@user] [motivo] [tempo (ex: 10m, 1h)]");
+
+    new DCC_User:target = VCM_GetParamUser(params, 0);
+    if(!target) return Send(channel, "Usuário inválido!");
+
+    new reason[64], timeStr[16];
+    GetParam(params, 1, reason, sizeof(reason));
+    GetParam(params, 2, timeStr, sizeof(timeStr));
+
+    // 3. Conversão de tempo
+    new seconds = VCM_GetTimeFromString(timeStr);
+    
+    // 4. Lógica (Exemplo: Aplicar mute no servidor SAMP se estiver vinculado)
+    new playerid = VCM_GetPlayerByDiscord(target);
+    if(playerid != -1) {
+        // MutePlayer(playerid, seconds, reason); // Função do seu GM
+    }
+
+    // 5. Log Embed
+    new DCC_Embed:embed = VCM_CreateEmbed("Silenciamento", "Usuário mutado.", 0xE67E22);
+    new userName[32];
+    DCC_GetUserName(target, userName);
+    
+    VCM_AddEmbedField(embed, "Alvo", userName, true);
+    VCM_AddEmbedField(embed, "Motivo", reason, true);
+    VCM_AddEmbedField(embed, "Duração", timeStr, true);
+    VCM_SendEmbed(channel, embed);
+    return 1;
+}
+
+// Exemplo: !perfil (mostra status do jogador no jogo)
+VCM:perfil(user, channel, params[]) {
+    new DCC_User:target = user;
+    if(ParamCount(params) > 0) {
+        target = VCM_GetParamUser(params, 0);
+        if(!target) return Send(channel, "Usuário não encontrado!");
+    }
+
+    new playerid = VCM_GetPlayerByDiscord(target);
+    if(playerid == -1) return Send(channel, "Este usuário não está vinculado ou offline.");
+
+    new name[24], score, money, ip[16];
+    GetPlayerName(playerid, name, sizeof(name));
+    score = GetPlayerScore(playerid);
+    money = GetPlayerMoney(playerid);
+    GetPlayerIp(playerid, ip, sizeof(ip));
+
+    new DCC_Embed:embed = VCM_CreateEmbed("Perfil do Jogador", name, 0x3498DB);
+    new str[32];
+    
+    format(str, sizeof(str), "%d", score);
+    VCM_AddEmbedField(embed, "Nível", str, true);
+    
+    format(str, sizeof(str), "$%d", money);
+    VCM_AddEmbedField(embed, "Dinheiro", str, true);
+    
+    VCM_AddEmbedField(embed, "IP", ip, true); // Cuidado com privacidade!
+    
+    VCM_SendEmbed(channel, embed);
+    return 1;
+}
+```
+
+8) Sistema de Logs (Game -> Discord) e Chat Ao Vivo
+
+```pawn
+// Defina os IDs dos canais (copie do Discord: botão direito -> Copiar ID)
+#define CANAL_CHAT_GLOBAL "123456789012345678"
+#define CANAL_LOG_ADMIN   "987654321098765432"
+
+public OnPlayerText(playerid, text[]) {
+    // Envia o chat do jogo para o Discord
+    VCM_SendGameChatToDiscord(CANAL_CHAT_GLOBAL, playerid, text);
+    return 1;
+}
+
+public OnPlayerCommandText(playerid, cmdtext[]) {
+    // Loga todos os comandos executados
+    VCM_SendCommandLogToDiscord(CANAL_LOG_ADMIN, playerid, cmdtext);
+    return 0; // Continua processamento normal
+}
+
+// Exemplo de Log Personalizado (ex: Jogador morreu)
+public OnPlayerDeath(playerid, killerid, reason) {
+    new name[24], msg[64];
+    GetPlayerName(playerid, name, sizeof(name));
+    format(msg, sizeof(msg), "%s morreu.", name);
+    
+    // Envia log simples
+    VCM_SendToChannelID(CANAL_LOG_ADMIN, msg);
+    
+    // OU Envia log com Embed (Título, Texto, Cor)
+    VCM_SendLogToChannelID(CANAL_LOG_ADMIN, "Morte", msg, 0xFF0000);
+    return 1;
+}
+```
